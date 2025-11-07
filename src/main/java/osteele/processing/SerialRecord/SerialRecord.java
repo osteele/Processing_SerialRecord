@@ -9,6 +9,12 @@ import processing.serial.*;
  * A container for an array of ints, that can send them or receive them from
  * the Serial port as comma-separated values terminated by a newline. (This is
  * the format that is used by the Arduino Serial Plotter.)
+ *
+ * <p><b>Important:</b> The {@code values} and {@code fieldNames} arrays are
+ * publicly exposed for convenience in novice programming contexts. However,
+ * you should not modify the array lengths or reassign these fields, as this
+ * may cause ArrayIndexOutOfBoundsException or other unexpected behavior. Only
+ * modify the contents of the arrays at valid indices.</p>
  */
 public class SerialRecord {
   /** The serial port that this SerialRecord uses for sending or receiving. */
@@ -26,6 +32,9 @@ public class SerialRecord {
    * record that is used to receive values, SerialRecord.read() fills this
    * array, and SerialRecord.values[i] or SerialRecord.get(i) can be used to
    * read the values.
+   *
+   * <p><b>Warning:</b> Do not modify the length of this array or reassign this
+   * field. Only modify the values at valid indices (0 to size-1).</p>
    */
   public int values[];
 
@@ -33,6 +42,9 @@ public class SerialRecord {
    * An array of field names. If the sender includes field names, e.g.
    * "field1:10,field2:20", then this array stores those names, e.g. the first
    * element will be "field1" and the second element will be "field2".
+   *
+   * <p><b>Warning:</b> Do not modify the length of this array or reassign this
+   * field.</p>
    */
   public String fieldNames[];
 
@@ -80,7 +92,7 @@ public class SerialRecord {
   }
 
   public String toString() {
-    StringBuffer buffer = new StringBuffer("SerialRecord {");
+    StringBuilder buffer = new StringBuilder("SerialRecord {");
     for (int i = 0; i < size; i++) {
       if (i > 0)
         buffer.append(',');
@@ -299,14 +311,14 @@ public class SerialRecord {
 
   /**
    * If data is available on the serial port, synchronously read a line from the
-   * serial port and store the values in the current record. A synonym for
+   * serial port and store the values in the provided array. A synonym for
    * readIfAvailable().
    *
-   * @param values An array of values to send.
+   * @param values An array to store the received values.
    * @return true if data was available and read.
    */
   public boolean read(int[] values) {
-    return receiveIfAvailable();
+    return receiveIfAvailable(values);
   }
   // #endregion
 
@@ -377,15 +389,21 @@ public class SerialRecord {
     PGraphics.showWarning(String.format("%s: %s", libraryName, message));
   }
 
+  private static final int INITIAL_LINES_TO_SKIP = 2;
+  private static final int STARTUP_GRACE_PERIOD_MS = 100;
+  private static final int ERROR_SUPPRESSION_PERIOD_MS = 1000;
+
   private void processReceivedLine(String line, int[] values) {
     // The first line is generally incomplete. It may contain only the end of a
     // record; but also, the prefix may include a random sample of characters
-    // from previous lines. Process this line, but don't report errros. If there
+    // from previous lines. Process this line, but don't report errors. If there
     // is a program error, they will almost certainly show up in subsequent
     // lines as well.
-    if (++linesReceived <= 2 && app.millis() - instantiatedAt < 100)
+    if (++linesReceived <= INITIAL_LINES_TO_SKIP && app.millis() - instantiatedAt < STARTUP_GRACE_PERIOD_MS)
       return;
-    boolean reportInputErrors = !this.isFirstLine && app.millis() < 1000;
+    // Report errors after the initial startup period, but suppress errors for the
+    // first line processed (which may be incomplete) and during initial stabilization
+    boolean reportInputErrors = !this.isFirstLine && app.millis() - instantiatedAt > ERROR_SUPPRESSION_PERIOD_MS;
     this.isFirstLine = false;
 
     if (line.isEmpty()) {

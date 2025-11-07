@@ -17,8 +17,8 @@ interface Utils {
   }
 
   static String stringInterpolate(int[] array, String separator) {
-    StringBuffer result = new StringBuffer();
-    Boolean first = true;
+    StringBuilder result = new StringBuilder();
+    boolean first = true;
     for (int elt : array) {
       if (first) {
         first = false;

@@ -1,6 +1,7 @@
 package osteele.processing.SerialRecord;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import processing.core.*;
 import processing.serial.*;
 
@@ -10,7 +11,7 @@ import processing.serial.*;
  * instead of per-SerialRecord basis.
  */
 class SerialPortConnection {
-  private static Map<Serial, SerialPortConnection> portMap = new HashMap<Serial, SerialPortConnection>();
+  private static Map<Serial, SerialPortConnection> portMap = new ConcurrentHashMap<Serial, SerialPortConnection>();
 
   /**
    * Get the instance for the specified port. Creates a new instance if none
