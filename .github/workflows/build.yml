@@ -33,13 +33,13 @@ jobs:
         id: cache-processing
         with:
           path: processing
-          key: ${{ runner.os }}-processing-4.0b2
+          key: ${{ runner.os }}-processing-4.3
           restore-keys: ${{ runner.os }}-processing
 
       - name: Setup Processing
         uses: ifP1/setup-processing@v1.1.1
         with:
-          version: 4.0b2
+          version: 4.3
 
       - name: Install library
         run: |
